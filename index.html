@@ -27,6 +27,60 @@
     <div class="py-4">
       <h1 class="text-center mb-4">Rabbit Kanban</h1>
 
+      <!-- 検索とフィルターエリア -->
+      <div class="mb-3">
+        <div class="row g-2">
+          <!-- 検索バー -->
+          <div class="col-md-6">
+            <div class="input-group">
+              <!-- 検索入力欄: ユーザーがキーワードを入力 -->
+              <input type="text"
+                     class="form-control"
+                     id="searchInput"
+                     placeholder="カードを検索..."
+                     aria-label="カードを検索">
+              <!-- クリアボタン: 検索キーワードをリセット -->
+              <button class="btn btn-outline-secondary"
+                      type="button"
+                      id="clearSearchBtn">
+                <span class="iconify" data-icon="lucide:x" data-width="18" data-height="18"></span>
+                クリア
+              </button>
+            </div>
+          </div>
+          <!-- フィルターボタンエリア -->
+          <div class="col-md-6">
+            <!-- フィルターボタングループ: カラムごとにカードを絞り込む -->
+            <div class="btn-group" role="group" aria-label="カラムフィルター">
+              <!-- 全て表示ボタン: デフォルトでアクティブ -->
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn active"
+                      data-filter="all">
+                全て
+              </button>
+              <!-- To Doフィルター -->
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn"
+                      data-filter="todo">
+                To Do
+              </button>
+              <!-- In Progressフィルター -->
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn"
+                      data-filter="inprogress">
+                In Progress
+              </button>
+              <!-- Doneフィルター -->
+              <button type="button"
+                      class="btn btn-outline-primary filter-btn"
+                      data-filter="done">
+                Done
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
       <!-- 3カラムレイアウト -->
       <!-- Bootstrapグリッドシステム: col-12（スマホ）で縦積み、col-md-4（タブレット以上）で横並び -->
       <!-- g-3: カラム間のギャップ（gutter）を設定 -->
@@ -157,6 +211,8 @@
   <script src="js/ui-renderer.js"></script>
   <!-- modal.js: モーダル管理（initializeModal, openAddModal, closeModal, getModalInput等） -->
   <script src="js/modal.js"></script>
+  <!-- search-filter.js: 検索・フィルター機能（setSearchKeyword, shouldShowCard等） -->
+  <script src="js/search-filter.js"></script>
   <!-- event-handler.js: イベント処理（setupEventListeners, handleAddCard等） -->
   <script src="js/event-handler.js"></script>
   <!-- drag-handler.js: ドラッグ&ドロップ処理（setupDragAndDropListeners, handleDragStart, handleDrop等） -->

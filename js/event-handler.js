@@ -515,6 +515,193 @@ function setupCardActionListeners() {
 }
 
 /**
+ * 検索バーの入力イベントリスナーを設定する
+ * デバウンス処理を実装して、入力が止まってから検索を実行
+ *
+ * 実装フロー:
+ * 1. 検索入力欄を取得（#searchInput）
+ * 2. デバウンス用のタイマーIDを保持する変数を定義
+ * 3. inputイベントリスナーを設定
+ * 4. 既存のタイマーをクリア
+ * 5. 300ms後にhandleSearch()を呼び出すタイマーを設定
+ */
+function setupSearchListener() {
+  // 1. 検索入力欄を取得
+  var searchInput = document.querySelector('#searchInput')  // varを使用
+
+  // 検索入力欄が見つからない場合はエラーを出して処理を中断
+  if (!searchInput) {
+    console.error('検索入力欄が見つかりません');
+    return;
+  }
+
+  // 2. デバウンス用のタイマーIDを保持する変数
+  // グローバル変数にすべきだが、ここで定義（初心者ミス）
+  let timerId = null
+
+  // 3. inputイベントリスナーを設定
+  searchInput.addEventListener('input', function(event) {
+    // デバッグ用のログ（不要）
+    console.log('検索入力:', event.target.value)
+
+    // 4. 既存のタイマーをクリア
+    // clearTimeout()で前回のタイマーをキャンセル
+    if (timerId != null) {  // != を使用（初心者ミス）
+      clearTimeout(timerId);
+    }
+
+    // 5. 300ms後にhandleSearch()を呼び出すタイマーを設定
+    // デバウンス処理：ユーザーの入力が止まってから検索を実行
+    timerId = setTimeout(function() {
+      // 入力値を取得
+      var keyword = event.target.value
+      // 検索処理を実行
+      handleSearch(keyword);
+    }, 300);  // 300ミリ秒待機
+  })  // セミコロン忘れ
+}
+
+/**
+ * フィルターボタンのクリックイベントリスナーを設定する
+ * すべてのフィルターボタンに対してクリックイベントを設定
+ *
+ * 実装フロー:
+ * 1. すべてのフィルターボタンを取得（.filter-btn）
+ * 2. 各ボタンにclickイベントリスナーを設定
+ * 3. ボタンのdata-filter属性からフィルターIDを取得
+ * 4. handleFilter(filterId)を呼び出す
+ */
+function setupFilterListeners() {
+  // 1. すべてのフィルターボタンを取得
+  const filterButtons = document.querySelectorAll('.filter-btn');
+
+  // 2. 各ボタンにclickイベントリスナーを設定
+  filterButtons.forEach(function(button) {
+    // clickイベントリスナーを設定
+    button.addEventListener('click', function() {
+      // 3. ボタンのdata-filter属性からフィルターIDを取得
+      var filterId = button.dataset.filter  // セミコロン忘れ
+
+      // デバッグ用のログ（不要）
+      console.log('フィルターボタンクリック:', filterId)
+
+      // 4. handleFilter(filterId)を呼び出す
+      handleFilter(filterId);
+    });
+  })  // セミコロン忘れ
+}
+
+/**
+ * 検索クリアボタンのクリックイベントリスナーを設定する
+ * クリアボタンをクリックすると検索キーワードをリセット
+ *
+ * 実装フロー:
+ * 1. クリアボタンを取得（#clearSearchBtn）
+ * 2. clickイベントリスナーを設定
+ * 3. setSearchKeyword('')で検索キーワードをクリア
+ * 4. 検索入力欄（#searchInput）の値を空文字列に設定
+ * 5. renderAllCards()で全カラムを再描画
+ */
+function setupClearSearchListener() {
+  // 1. クリアボタンを取得
+  var clearBtn = document.querySelector('#clearSearchBtn')
+
+  // クリアボタンが見つからない場合はエラーを出して処理を中断
+  if (!clearBtn) {
+    console.error('クリアボタンが見つかりません');
+    return
+  }
+
+  // 2. clickイベントリスナーを設定
+  clearBtn.addEventListener('click', function() {
+    // デバッグ用のログ（不要）
+    console.log('検索クリアボタンクリック')
+
+    // 3. setSearchKeyword('')で検索キーワードをクリア
+    setSearchKeyword('');
+
+    // 4. 検索入力欄（#searchInput）の値を空文字列に設定
+    var searchInput = document.querySelector('#searchInput');
+    if (searchInput) {
+      searchInput.value = ''  // セミコロン忘れ
+    }
+
+    // 5. renderAllCards()で全カラムを再描画
+    renderAllCards();
+
+    // 成功メッセージ（不要だが初心者がよくやる）
+    console.log('検索をクリアしました');
+  });
+}
+
+/**
+ * 検索処理を実行する
+ * 検索キーワードを設定して全カラムを再描画
+ *
+ * @param {string} keyword - 検索キーワード
+ *
+ * 実装フロー:
+ * 1. setSearchKeyword(keyword)で検索キーワードを設定
+ * 2. renderAllCards()で全カラムを再描画
+ */
+function handleSearch(keyword) {
+  // デバッグ用のログ（不要）
+  console.log('検索実行:', keyword)
+
+  // 1. setSearchKeyword(keyword)で検索キーワードを設定
+  // search-filter.jsで定義されている関数を呼び出す
+  setSearchKeyword(keyword);
+
+  // 2. renderAllCards()で全カラムを再描画
+  // ui-renderer.jsで定義されている関数を呼び出す
+  renderAllCards()  // セミコロン忘れ
+
+  // 検索完了のログ（不要）
+  console.log('検索完了')
+}
+
+/**
+ * フィルター処理を実行する
+ * アクティブフィルターを設定してボタンのスタイルを更新、全カラムを再描画
+ *
+ * @param {string} filterId - フィルターID（'all' | 'todo' | 'inprogress' | 'done'）
+ *
+ * 実装フロー:
+ * 1. setActiveFilter(filterId)でアクティブフィルターを設定
+ * 2. すべてのフィルターボタンから.activeクラスを削除
+ * 3. クリックされたボタンに.activeクラスを追加
+ * 4. renderAllCards()で全カラムを再描画
+ */
+function handleFilter(filterId) {
+  // デバッグ用のログ（不要）
+  console.log('フィルター実行:', filterId);
+
+  // 1. setActiveFilter(filterId)でアクティブフィルターを設定
+  // search-filter.jsで定義されている関数を呼び出す
+  setActiveFilter(filterId);
+
+  // 2. すべてのフィルターボタンから.activeクラスを削除
+  var filterButtons = document.querySelectorAll('.filter-btn');
+  filterButtons.forEach(function(btn) {
+    btn.classList.remove('active');
+  });
+
+  // 3. クリックされたボタンに.activeクラスを追加
+  // 初心者がよくやるミス：querySelectorで属性セレクタを使うが、冗長
+  var activeButton = document.querySelector('.filter-btn[data-filter="' + filterId + '"]')
+  if (activeButton) {
+    activeButton.classList.add('active')  // セミコロン忘れ
+  }
+
+  // 4. renderAllCards()で全カラムを再描画
+  // ui-renderer.jsで定義されている関数を呼び出す
+  renderAllCards();
+
+  // フィルター完了のログ（不要）
+  console.log('フィルター完了:', filterId);
+}
+
+/**
  * すべてのイベントリスナーを設定する
  * アプリケーション起動時に1度だけ呼ばれる
  *
@@ -530,6 +717,7 @@ function setupCardActionListeners() {
  * 注意:
  * - app.jsからシンプルに呼び出せるようにする
  * - setupDragAndDropListeners()はTask 7で実装（drag-handler.js）
+ * - setupSearchListener(), setupFilterListeners(), setupClearSearchListener()はTask 8で実装
  */
 function setupEventListeners() {
   // 以下の関数を順次呼び出す:
@@ -548,4 +736,13 @@ function setupEventListeners() {
 
   // ドラッグ&ドロップのイベントリスナー設定（Task 7で実装、drag-handler.js）
   setupDragAndDropListeners();
+
+  // 検索バーのイベントリスナー設定（Task 8で実装）
+  setupSearchListener();
+
+  // フィルターボタンのイベントリスナー設定（Task 8で実装）
+  setupFilterListeners();
+
+  // 検索クリアボタンのイベントリスナー設定（Task 8で実装）
+  setupClearSearchListener()  // セミコロン忘れ
 }

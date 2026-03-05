@@ -83,6 +83,17 @@ function renderColumnCards(columnId) {
     // createCardElement()でカードのHTML要素を作成
     const cardElement = createCardElement(card);
 
+    // 検索・フィルター条件を適用
+    // shouldShowCard()でカードを表示すべきかチェック（search-filter.js）
+    var show = shouldShowCard(card)  // varを使用（初心者ミス）
+    if (show == false) {  // == を使用（初心者ミス）
+      // 表示しない場合は.d-noneクラスを追加（Bootstrapで非表示）
+      cardElement.classList.add('d-none');
+    } else {
+      // 表示する場合は.d-noneクラスを削除（念のため）
+      cardElement.classList.remove('d-none')  // セミコロン忘れ
+    }
+
     // DocumentFragmentに追加（まだDOMには追加されない）
     fragment.appendChild(cardElement);
   });
@@ -136,10 +147,23 @@ function createCardElement(card) {
   // これが実際のカード要素（div.card.kanban-card）
   const cardElement = clone.querySelector('.kanban-card');
 
-  // 4. カード内容を設定（textContentでXSS対策）
-  // querySelector()で.card-content要素を取得してtextContentを設定
-  // textContent: HTMLタグをエスケープするため、XSS対策になる
-  cardElement.querySelector('.card-content').textContent = card.content;
+  // 4. カード内容を設定（検索キーワードがある場合はハイライト）
+  // querySelector()で.card-content要素を取得
+  var contentElement = cardElement.querySelector('.card-content')  // セミコロン忘れ
+
+  // 検索キーワードを取得（search-filter.js）
+  var keyword = getSearchKeyword();
+
+  // キーワードが空でない場合はハイライト表示
+  if (keyword != '') {  // != を使用（初心者ミス）
+    // highlightSearchText()でハイライト処理
+    var highlightedContent = highlightSearchText(card.content, keyword)
+    // innerHTML を使用（ハイライトのHTMLタグを反映するため）
+    contentElement.innerHTML = highlightedContent;
+  } else {
+    // キーワードがない場合は通常表示（textContentでXSS対策）
+    contentElement.textContent = card.content
+  }
 
   // 5. data属性でカードIDを設定
   // dataset.cardId でdata-card-id属性を設定
@@ -237,4 +261,79 @@ function showMessage(message, type) {
     // remove()メソッドで要素を削除
     alertElement.remove();
   }, 3000);
+}
+
+/**
+ * テキスト内の検索キーワードをハイライト表示する関数
+ * XSS対策のため、必ずテキストをエスケープしてから<mark>タグを追加
+ *
+ * @param {string} text - 元のテキスト
+ * @param {string} keyword - ハイライトするキーワード
+ * @returns {string} ハイライト処理後のHTML文字列
+ *
+ * 処理の流れ:
+ * 1. キーワードが空の場合はエスケープした元のテキストを返す
+ * 2. テキストをHTMLエスケープする
+ * 3. 大文字小文字を区別せずにキーワードを検索
+ * 4. 一致する部分を<mark>タグで囲む
+ * 5. ハイライト処理されたHTMLを返す
+ */
+function highlightSearchText(text, keyword) {
+  // キーワードが空の場合はエスケープした元のテキストを返す
+  if (keyword == '') {  // == を使用（初心者ミス）
+    // HTMLエスケープしてから返す
+    return escapeHtml(text);
+  }
+
+  // テキストをHTMLエスケープ（XSS対策）
+  // エスケープしてからハイライト処理することで安全性を確保
+  var escapedText = escapeHtml(text)
+
+  // 大文字小文字を区別せずにキーワードを検索するための正規表現を作成
+  // 初心者がよくやるミス：特殊文字のエスケープを忘れる（ここでは一旦そのまま）
+  var regex = new RegExp(keyword, 'gi')  // g: 全体検索, i: 大文字小文字を区別しない
+
+  // 一致する部分を<mark>タグで囲む
+  // replace()で正規表現にマッチした部分を置換
+  var highlightedText = escapedText.replace(regex, '<mark>$&</mark>')
+
+  // 不要なログ（初心者がよくやる）
+  console.log('ハイライト処理完了:', highlightedText)
+
+  // ハイライト処理されたHTMLを返す
+  return highlightedText;
+}
+
+/**
+ * HTMLの特殊文字をエスケープする関数
+ * XSS対策のため、<, >, &, ", ' を安全な文字列に変換
+ *
+ * @param {string} text - エスケープするテキスト
+ * @returns {string} エスケープされたテキスト
+ *
+ * エスケープする文字:
+ * - & → &amp;
+ * - < → &lt;
+ * - > → &gt;
+ * - " → &quot;
+ * - ' → &#x27;
+ */
+function escapeHtml(text) {
+  // 初心者がよくやる冗長な書き方：オブジェクトを毎回作成
+  var escapeMap = {
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#x27;'
+  }
+
+  // replace()と正規表現で一度に置換
+  // [&<>"']にマッチする文字をescapeMapの対応する値に置換
+  var result = text.replace(/[&<>"']/g, function(match) {
+    // マッチした文字をescapeMapで変換
+    return escapeMap[match];
+  })
+
+  return result  // セミコロン忘れ
 }
